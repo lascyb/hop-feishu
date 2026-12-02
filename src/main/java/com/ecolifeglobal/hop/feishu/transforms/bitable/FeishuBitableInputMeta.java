@@ -103,7 +103,7 @@ public class FeishuBitableInputMeta
     return convertDates == null || convertDates;
   }
 
-  public void setConvertDates(boolean convertDates) {
+  public void setConvertDates(Boolean convertDates) {
     this.convertDates = convertDates;
   }
 
@@ -111,7 +111,7 @@ public class FeishuBitableInputMeta
     return outputTableFields == null || outputTableFields;
   }
 
-  public void setOutputTableFields(boolean outputTableFields) {
+  public void setOutputTableFields(Boolean outputTableFields) {
     this.outputTableFields = outputTableFields;
   }
 
@@ -119,7 +119,7 @@ public class FeishuBitableInputMeta
     return Boolean.TRUE.equals(outputFieldsJson);
   }
 
-  public void setOutputFieldsJson(boolean outputFieldsJson) {
+  public void setOutputFieldsJson(Boolean outputFieldsJson) {
     this.outputFieldsJson = outputFieldsJson;
   }
 
