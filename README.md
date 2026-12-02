@@ -2,7 +2,7 @@
 
 为 [Apache Hop](https://hop.apache.org/) 提供飞书 / Lark 连接，以及多维表、电子表格、云文档的输入输出组件。
 
-- 插件版本：`0.1.0`
+- 插件版本：`0.2.0`
 - 编译并验证的 Hop 版本：`2.20.0`（需要 JDK 21）
 - 源码：https://github.com/lascyb/hop-feishu
 
@@ -13,7 +13,7 @@
 | 类型 | 名称 | 说明 |
 | --- | --- | --- |
 | 元数据 | 飞书连接 | App ID / App Secret，默认 `https://open.feishu.cn`，国际版可改为 `https://open.larksuite.com` |
-| 输入 | 飞书多维表输入 | 读取多维表记录，输出 `record_id` 和 `fields_json` |
+| 输入 | 飞书多维表输入 | 使用「查询记录」search 接口读取多维表，输出 `record_id` 和 `fields_json`；默认把日期字段从毫秒时间戳转为可读日期 |
 | 输出 | 飞书多维表输出 | 将输入流字段写入多维表（批量创建），字段名需与多维表列名一致 |
 | 输入 | 飞书电子表格输入 | 按范围读取单元格；可指定列名，或输出整行 `row_json` |
 | 输出 | 飞书电子表格输出 | 将输入流写成表格，可从指定起始单元格写入表头 |
@@ -27,11 +27,11 @@
 mvn -DskipTests package
 ```
 
-产物是可安装的 Marketplace zip：`target/hop-feishu-0.1.0.zip`。解压后的布局：
+产物是可安装的 Marketplace zip：`target/hop-feishu-0.2.0.zip`。解压后的布局：
 
 ```
 plugins/tech/feishu/
-  hop-feishu-0.1.0.jar
+  hop-feishu-0.2.0.jar
   version.xml
   lib/
 ```
@@ -42,15 +42,15 @@ zip 里不会包含 `hop-core` / `hop-engine` / `hop-ui`。
 
 ### 方式一：解压到 Hop 安装目录
 
-把 `hop-feishu-0.1.0.zip` 解压到 Hop 根目录（使文件落到 `plugins/tech/feishu/`），然后重启 Hop GUI 或 Hop Web。
+把 `hop-feishu-0.2.0.zip` 解压到 Hop 根目录（使文件落到 `plugins/tech/feishu/`），然后重启 Hop GUI 或 Hop Web。
 
 ### 方式二：Hop Marketplace + Maven 仓库
 
 仓库按 Maven 布局放置文件：
 
 ```
-com/ecolifeglobal/hop-feishu/0.1.0/hop-feishu-0.1.0.zip
-com/ecolifeglobal/hop-feishu/0.1.0/hop-feishu-0.1.0.pom
+com/ecolifeglobal/hop-feishu/0.2.0/hop-feishu-0.2.0.zip
+com/ecolifeglobal/hop-feishu/0.2.0/hop-feishu-0.2.0.pom
 com/ecolifeglobal/hop-feishu/maven-metadata.xml
 ```
 
@@ -60,9 +60,9 @@ com/ecolifeglobal/hop-feishu/maven-metadata.xml
 mvn deploy:deploy-file \
   -DgroupId=com.ecolifeglobal \
   -DartifactId=hop-feishu \
-  -Dversion=0.1.0 \
+  -Dversion=0.2.0 \
   -Dpackaging=zip \
-  -Dfile=target/hop-feishu-0.1.0.zip \
+  -Dfile=target/hop-feishu-0.2.0.zip \
   -DpomFile=pom.xml \
   -Durl=file:///path/to/repo \
   -DrepositoryId=hop-feishu
@@ -70,7 +70,7 @@ mvn deploy:deploy-file \
 
 内部 Marketplace 仓库的导入地址是 https://hop-plugins.ecolifeglobal.cn/hop-marketplace-repo.yaml 。该域名目前没有公网 DNS，开发机需要在 hosts 里把 `hop-plugins.ecolifeglobal.cn` 指向 `10.11.0.211`。发布到镜像服务器可用 `/usr/local/hop-plugins/publish-plugin.sh`。
 
-在 Hop 中添加该仓库后，安装 `com.ecolifeglobal:hop-feishu:0.1.0`。
+在 Hop 中添加该仓库后，安装 `com.ecolifeglobal:hop-feishu:0.2.0`。
 
 ## 使用前准备
 

@@ -59,14 +59,38 @@ public class FeishuBitableInputMeta
   @HopMetadataProperty private String tableId;
   @HopMetadataProperty private String viewId;
   @HopMetadataProperty private String pageSize;
+  /** Comma-separated field names passed to the search API as field_names. */
+  @HopMetadataProperty private String fieldNames;
+  /** Query parameter user_id_type: open_id, union_id or user_id. */
+  @HopMetadataProperty private String userIdType;
+  /** Optional sort JSON array, as documented by the search API. */
+  @HopMetadataProperty private String sortJson;
+  /** Optional filter JSON object, as documented by the search API. */
+  @HopMetadataProperty private String filterJson;
+  @HopMetadataProperty private boolean automaticFields;
+  /** Null or true: convert date / time fields from millisecond timestamps to readable strings. */
+  @HopMetadataProperty private Boolean convertDates;
 
   public FeishuBitableInputMeta() {
     this.pageSize = "100";
+    this.userIdType = "open_id";
+    this.convertDates = Boolean.TRUE;
   }
 
   @Override
   public void setDefault() {
     pageSize = "100";
+    userIdType = "open_id";
+    automaticFields = false;
+    convertDates = Boolean.TRUE;
+  }
+
+  public boolean isConvertDates() {
+    return convertDates == null || convertDates;
+  }
+
+  public void setConvertDates(boolean convertDates) {
+    this.convertDates = convertDates;
   }
 
   @Override

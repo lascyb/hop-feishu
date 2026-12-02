@@ -17,7 +17,10 @@
 package com.ecolifeglobal.hop.feishu.transforms.bitable;
 
 import com.ecolifeglobal.hop.feishu.client.FeishuClient;
+import com.ecolifeglobal.hop.feishu.client.FeishuJson;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.ZoneId;
+import java.util.List;
 import org.apache.hop.core.exception.HopException;
 import org.apache.hop.core.row.RowDataUtil;
 import org.apache.hop.core.util.Utils;
@@ -69,12 +72,37 @@ public class FeishuBitableInput
           throw new HopException("Invalid page size: " + meta.getPageSize(), e);
         }
       }
+      String appToken = resolve(meta.getAppToken());
+      String tableId = resolve(meta.getTableId());
+      String viewId = resolve(meta.getViewId());
+      String userIdType = resolve(meta.getUserIdType());
+      if (Utils.isEmpty(userIdType)) {
+        userIdType = "open_id";
+      }
+      List<String> fieldNames = FeishuJson.splitFieldNames(resolve(meta.getFieldNames()));
+      JsonNode sort;
+      JsonNode filter;
+      try {
+        sort = FeishuJson.parseOptionalJson(resolve(meta.getSortJson()), "sort");
+        filter = FeishuJson.parseOptionalJson(resolve(meta.getFilterJson()), "filter");
+      } catch (IllegalArgumentException e) {
+        throw new HopException(e.getMessage(), e);
+      }
+      data.convertDates = meta.isConvertDates();
+      if (data.convertDates) {
+        data.fieldMetas = data.client.listBitableFields(appToken, tableId);
+      }
       data.records =
           data.client
-              .listBitableRecords(
-                  resolve(meta.getAppToken()),
-                  resolve(meta.getTableId()),
-                  resolve(meta.getViewId()),
+              .searchBitableRecords(
+                  appToken,
+                  tableId,
+                  viewId,
+                  fieldNames,
+                  sort,
+                  filter,
+                  meta.isAutomaticFields(),
+                  userIdType,
                   pageSize)
               .iterator();
     }
@@ -87,7 +115,12 @@ public class FeishuBitableInput
     JsonNode record = data.records.next();
     Object[] row = RowDataUtil.allocateRowData(data.outputRowMeta.size());
     row[0] = record.path("record_id").asText(null);
-    JsonNode fields = record.path("fields");
+    JsonNode fields =
+        FeishuJson.mergeAndConvertDates(
+            record,
+            data.fieldMetas,
+            ZoneId.of("Asia/Shanghai"),
+            data.convertDates);
     row[1] = fields.isMissingNode() || fields.isNull() ? "{}" : fields.toString();
     putRow(data.outputRowMeta, row);
     incrementLinesInput();

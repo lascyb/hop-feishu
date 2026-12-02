@@ -47,7 +47,13 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
   private TextVar wAppToken;
   private TextVar wTableId;
   private TextVar wViewId;
+  private TextVar wFieldNames;
+  private TextVar wUserIdType;
   private TextVar wPageSize;
+  private Button wAutomaticFields;
+  private Button wConvertDates;
+  private TextVar wSortJson;
+  private TextVar wFilterJson;
 
   public FeishuBitableInputDialog(
       Shell parent,
@@ -130,6 +136,26 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
             BaseMessages.getString(PKG, "FeishuBitableInput.ViewId.Label"),
             lsMod);
     last = wViewId;
+    wFieldNames =
+        TransformDialogSupport.labeledText(
+            variables,
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.FieldNames.Label"),
+            lsMod);
+    last = wFieldNames;
+    wUserIdType =
+        TransformDialogSupport.labeledText(
+            variables,
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.UserIdType.Label"),
+            lsMod);
+    last = wUserIdType;
     wPageSize =
         TransformDialogSupport.labeledText(
             variables,
@@ -139,12 +165,53 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.PageSize.Label"),
             lsMod);
+    last = wPageSize;
+    wAutomaticFields =
+        TransformDialogSupport.checkbox(
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.AutomaticFields.Label"),
+            lsMod);
+    last = wAutomaticFields;
+    wConvertDates =
+        TransformDialogSupport.checkbox(
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.ConvertDates.Label"),
+            lsMod);
+    last = wConvertDates;
+    wSortJson =
+        TransformDialogSupport.labeledMulti(
+            variables,
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.SortJson.Label"),
+            70,
+            lsMod);
+    last = wSortJson;
+    wFilterJson =
+        TransformDialogSupport.labeledMulti(
+            variables,
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.FilterJson.Label"),
+            110,
+            lsMod);
 
     wOk = new Button(shell, SWT.PUSH);
     wOk.setText(BaseMessages.getString(PKG, "System.Button.OK"));
     wCancel = new Button(shell, SWT.PUSH);
     wCancel.setText(BaseMessages.getString(PKG, "System.Button.Cancel"));
-    setButtonPositions(new Button[] {wOk, wCancel}, margin, null);
+    setButtonPositions(new Button[] {wOk, wCancel}, margin, wFilterJson);
+    shell.setMinimumSize(640, 700);
     wOk.addListener(SWT.Selection, e -> ok());
     wCancel.addListener(SWT.Selection, e -> cancel());
 
@@ -161,7 +228,13 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     wAppToken.setText(Const.NVL(input.getAppToken(), ""));
     wTableId.setText(Const.NVL(input.getTableId(), ""));
     wViewId.setText(Const.NVL(input.getViewId(), ""));
+    wFieldNames.setText(Const.NVL(input.getFieldNames(), ""));
+    wUserIdType.setText(Const.NVL(input.getUserIdType(), "open_id"));
     wPageSize.setText(Const.NVL(input.getPageSize(), "100"));
+    wAutomaticFields.setSelection(input.isAutomaticFields());
+    wConvertDates.setSelection(input.isConvertDates());
+    wSortJson.setText(Const.NVL(input.getSortJson(), ""));
+    wFilterJson.setText(Const.NVL(input.getFilterJson(), ""));
     wTransformName.selectAll();
     wTransformName.setFocus();
   }
@@ -174,7 +247,13 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     input.setAppToken(wAppToken.getText());
     input.setTableId(wTableId.getText());
     input.setViewId(wViewId.getText());
+    input.setFieldNames(wFieldNames.getText());
+    input.setUserIdType(wUserIdType.getText());
     input.setPageSize(wPageSize.getText());
+    input.setAutomaticFields(wAutomaticFields.getSelection());
+    input.setConvertDates(wConvertDates.getSelection());
+    input.setSortJson(wSortJson.getText());
+    input.setFilterJson(wFilterJson.getText());
     transformName = wTransformName.getText();
     dispose();
   }

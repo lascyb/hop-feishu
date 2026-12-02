@@ -139,17 +139,13 @@ public class FeishuClient {
     return token;
   }
 
-  public List<JsonNode> listBitableRecords(
-      String appToken, String tableId, String viewId, int pageSize) throws HopException {
-    List<JsonNode> all = new ArrayList<>();
+  public Map<String, FeishuJson.BitableField> listBitableFields(String appToken, String tableId)
+      throws HopException {
+    Map<String, FeishuJson.BitableField> fields = new LinkedHashMap<>();
     String pageToken = null;
-    int size = pageSize <= 0 ? 100 : Math.min(pageSize, 500);
     do {
       Map<String, String> query = new LinkedHashMap<>();
-      query.put("page_size", String.valueOf(size));
-      if (!Utils.isEmpty(viewId)) {
-        query.put("view_id", viewId);
-      }
+      query.put("page_size", "100");
       if (!Utils.isEmpty(pageToken)) {
         query.put("page_token", pageToken);
       }
@@ -160,9 +156,91 @@ public class FeishuClient {
                       + FeishuJson.encodePath(appToken)
                       + "/tables/"
                       + FeishuJson.encodePath(tableId)
-                      + "/records",
+                      + "/fields",
                   query,
                   null,
+                  true)
+              .path("data");
+      JsonNode items = data.path("items");
+      if (items.isArray()) {
+        for (JsonNode item : items) {
+          String name = item.path("field_name").asText("");
+          if (Utils.isEmpty(name)) {
+            continue;
+          }
+          JsonNode property = item.path("property");
+          String formatter = textOrNull(property, "date_formatter");
+          String timeZone = textOrNull(property, "display_time_zone");
+          fields.put(
+              name,
+              new FeishuJson.BitableField(name, item.path("type").asInt(0), formatter, timeZone));
+        }
+      }
+      if (data.path("has_more").asBoolean(false)) {
+        pageToken = data.path("page_token").asText(null);
+      } else {
+        pageToken = null;
+      }
+    } while (!Utils.isEmpty(pageToken));
+    return fields;
+  }
+
+  public List<JsonNode> searchBitableRecords(
+      String appToken,
+      String tableId,
+      String viewId,
+      List<String> fieldNames,
+      JsonNode sort,
+      JsonNode filter,
+      boolean automaticFields,
+      String userIdType,
+      int pageSize)
+      throws HopException {
+    List<JsonNode> all = new ArrayList<>();
+    String pageToken = null;
+    int size = pageSize <= 0 ? 100 : Math.min(pageSize, 500);
+    ObjectNode body = FeishuJson.MAPPER.createObjectNode();
+    if (!Utils.isEmpty(viewId)) {
+      body.put("view_id", viewId);
+    }
+    if (fieldNames != null && !fieldNames.isEmpty()) {
+      ArrayNode names = body.putArray("field_names");
+      for (String name : fieldNames) {
+        if (!Utils.isEmpty(name)) {
+          names.add(name);
+        }
+      }
+      if (names.isEmpty()) {
+        body.remove("field_names");
+      }
+    }
+    if (sort != null && !sort.isNull() && !sort.isMissingNode()) {
+      body.set("sort", sort);
+    }
+    if (filter != null && !filter.isNull() && !filter.isMissingNode()) {
+      body.set("filter", filter);
+    }
+    body.put("automatic_fields", automaticFields);
+
+    do {
+      Map<String, String> query = new LinkedHashMap<>();
+      query.put("page_size", String.valueOf(size));
+      if (!Utils.isEmpty(userIdType)) {
+        query.put("user_id_type", userIdType);
+      }
+      if (!Utils.isEmpty(pageToken)) {
+        query.put("page_token", pageToken);
+      }
+      JsonNode data =
+          request(
+                  "POST",
+                  "/open-apis/bitable/v1/apps/"
+                      + FeishuJson.encodePath(appToken)
+                      + "/tables/"
+                      + FeishuJson.encodePath(tableId)
+                      + "/records/search",
+                  query,
+                  body,
                   true)
               .path("data");
       JsonNode items = data.path("items");
@@ -179,6 +257,25 @@ public class FeishuClient {
     } while (!Utils.isEmpty(pageToken));
     return all;
   }
+
+  public List<JsonNode> listBitableRecords(
+      String appToken, String tableId, String viewId, int pageSize) throws HopException {
+    return searchBitableRecords(
+        appToken, tableId, viewId, null, null, null, false, "open_id", pageSize);
+  }
+
+  private static String textOrNull(JsonNode node, String field) {
+    if (node == null || node.isMissingNode() || node.isNull()) {
+      return null;
+    }
+    JsonNode value = node.get(field);
+    if (value == null || value.isMissingNode() || value.isNull()) {
+      return null;
+    }
+    String text = value.asText();
+    return Utils.isEmpty(text) ? null : text;
+  }
+
 
   public JsonNode batchCreateBitableRecords(
       String appToken, String tableId, List<Map<String, Object>> records) throws HopException {

@@ -107,6 +107,39 @@ public final class TransformDialogSupport {
     return text;
   }
 
+  public static TextVar labeledMulti(
+      IVariables variables,
+      Composite parent,
+      Control above,
+      int middle,
+      int margin,
+      String label,
+      int height,
+      Runnable modify) {
+    Label wl = new Label(parent, SWT.RIGHT);
+    PropsUi.setLook(wl);
+    wl.setText(label);
+    FormData fdl = new FormData();
+    fdl.left = new FormAttachment(0, 0);
+    fdl.top = new FormAttachment(above, margin);
+    fdl.right = new FormAttachment(middle, -margin);
+    wl.setLayoutData(fdl);
+
+    TextVar text =
+        new TextVar(variables, parent, SWT.MULTI | SWT.LEFT | SWT.BORDER | SWT.V_SCROLL | SWT.WRAP);
+    PropsUi.setLook(text);
+    FormData fd = new FormData();
+    fd.left = new FormAttachment(middle, 0);
+    fd.top = new FormAttachment(wl, 0, SWT.TOP);
+    fd.right = new FormAttachment(100, 0);
+    fd.height = height;
+    text.setLayoutData(fd);
+    if (modify != null) {
+      text.addModifyListener(e -> modify.run());
+    }
+    return text;
+  }
+
   public static Button checkbox(
       Composite parent, Control above, int middle, int margin, String label, Runnable modify) {
     Button button = new Button(parent, SWT.CHECK);

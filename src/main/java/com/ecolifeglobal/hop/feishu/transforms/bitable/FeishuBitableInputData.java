@@ -17,8 +17,10 @@
 package com.ecolifeglobal.hop.feishu.transforms.bitable;
 
 import com.ecolifeglobal.hop.feishu.client.FeishuClient;
+import com.ecolifeglobal.hop.feishu.client.FeishuJson;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Iterator;
+import java.util.Map;
 import org.apache.hop.core.row.IRowMeta;
 import org.apache.hop.pipeline.transform.BaseTransformData;
 import org.apache.hop.pipeline.transform.ITransformData;
@@ -27,4 +29,6 @@ public class FeishuBitableInputData extends BaseTransformData implements ITransf
   public FeishuClient client;
   public IRowMeta outputRowMeta;
   public Iterator<JsonNode> records;
+  public Map<String, FeishuJson.BitableField> fieldMetas;
+  public boolean convertDates;
 }
