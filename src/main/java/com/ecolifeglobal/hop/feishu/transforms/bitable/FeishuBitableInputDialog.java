@@ -33,6 +33,7 @@ import org.eclipse.swt.layout.FormAttachment;
 import org.eclipse.swt.layout.FormData;
 import org.eclipse.swt.layout.FormLayout;
 import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
@@ -102,16 +103,28 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     fdTransformName.top = new FormAttachment(wlTransformName, 0, SWT.CENTER);
     fdTransformName.right = new FormAttachment(100, 0);
     wTransformName.setLayoutData(fdTransformName);
-    Control last = wTransformName;
+
+    wOk = new Button(shell, SWT.PUSH);
+    wOk.setText(BaseMessages.getString(PKG, "System.Button.OK"));
+    wCancel = new Button(shell, SWT.PUSH);
+    wCancel.setText(BaseMessages.getString(PKG, "System.Button.Cancel"));
+    setButtonPositions(new Button[] {wOk, wCancel}, margin, null);
+    wOk.addListener(SWT.Selection, e -> ok());
+    wCancel.addListener(SWT.Selection, e -> cancel());
+
+    TransformDialogSupport.ScrolledBody body =
+        TransformDialogSupport.scrolledBody(shell, wTransformName, wOk, margin);
+    Composite content = body.content;
+    Control last = null;
 
     wConnection =
         TransformDialogSupport.connectionLine(
-            variables, metadataProvider, shell, last, margin, lsMod);
+            variables, metadataProvider, content, last, margin, lsMod);
     last = wConnection;
     wAppToken =
         TransformDialogSupport.labeledText(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
@@ -121,7 +134,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     wTableId =
         TransformDialogSupport.labeledText(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
@@ -131,46 +144,50 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     wViewId =
         TransformDialogSupport.labeledText(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.ViewId.Label"),
+            BaseMessages.getString(PKG, "FeishuBitableInput.ViewId.Tooltip"),
             lsMod);
     last = wViewId;
     wFieldNames =
         TransformDialogSupport.labeledText(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.FieldNames.Label"),
+            BaseMessages.getString(PKG, "FeishuBitableInput.FieldNames.Tooltip"),
             lsMod);
     last = wFieldNames;
     wUserIdType =
         TransformDialogSupport.labeledText(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.UserIdType.Label"),
+            BaseMessages.getString(PKG, "FeishuBitableInput.UserIdType.Tooltip"),
             lsMod);
     last = wUserIdType;
     wPageSize =
         TransformDialogSupport.labeledText(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.PageSize.Label"),
+            BaseMessages.getString(PKG, "FeishuBitableInput.PageSize.Tooltip"),
             lsMod);
     last = wPageSize;
     wAutomaticFields =
         TransformDialogSupport.checkbox(
-            shell,
+            content,
             last,
             middle,
             margin,
@@ -179,7 +196,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     last = wAutomaticFields;
     wConvertDates =
         TransformDialogSupport.checkbox(
-            shell,
+            content,
             last,
             middle,
             margin,
@@ -188,7 +205,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     last = wConvertDates;
     wOutputTableFields =
         TransformDialogSupport.checkbox(
-            shell,
+            content,
             last,
             middle,
             margin,
@@ -197,7 +214,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     last = wOutputTableFields;
     wOutputFieldsJson =
         TransformDialogSupport.checkbox(
-            shell,
+            content,
             last,
             middle,
             margin,
@@ -207,33 +224,28 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     wSortJson =
         TransformDialogSupport.labeledMulti(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.SortJson.Label"),
+            BaseMessages.getString(PKG, "FeishuBitableInput.SortJson.Tooltip"),
             70,
             lsMod);
     last = wSortJson;
     wFilterJson =
         TransformDialogSupport.labeledMulti(
             variables,
-            shell,
+            content,
             last,
             middle,
             margin,
             BaseMessages.getString(PKG, "FeishuBitableInput.FilterJson.Label"),
+            BaseMessages.getString(PKG, "FeishuBitableInput.FilterJson.Tooltip"),
             110,
             lsMod);
-
-    wOk = new Button(shell, SWT.PUSH);
-    wOk.setText(BaseMessages.getString(PKG, "System.Button.OK"));
-    wCancel = new Button(shell, SWT.PUSH);
-    wCancel.setText(BaseMessages.getString(PKG, "System.Button.Cancel"));
-    setButtonPositions(new Button[] {wOk, wCancel}, margin, wFilterJson);
-    shell.setMinimumSize(640, 760);
-    wOk.addListener(SWT.Selection, e -> ok());
-    wCancel.addListener(SWT.Selection, e -> cancel());
+    body.finish();
+    shell.setMinimumSize(560, 480);
 
     getData();
     input.setChanged(changed);
