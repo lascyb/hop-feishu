@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -89,6 +90,30 @@ class FeishuJsonTest {
             record, Map.of("日期", dateOnly), ZoneId.of("Asia/Shanghai"), false);
     assertEquals(millis, raw.path("日期").asLong());
     assertEquals(millis, raw.path("created_time").asLong());
+  }
+
+  @Test
+  void flattensComplexFieldValuesAndMapsHopTypes() throws Exception {
+    JsonNode single = FeishuJson.readTree("{\"text\":\"进行中\"}");
+    JsonNode multi = FeishuJson.readTree("[{\"text\":\"A\"},{\"text\":\"B\"}]");
+    JsonNode users = FeishuJson.readTree("[{\"id\":\"ou_1\",\"name\":\"张三\"}]");
+    assertEquals("进行中", FeishuJson.flattenToString(single));
+    assertEquals("A, B", FeishuJson.flattenToString(multi));
+    assertEquals("张三", FeishuJson.flattenToString(users));
+
+    FeishuJson.BitableField dateField = new FeishuJson.BitableField("日期", 5, "yyyy-MM-dd", "Asia/Shanghai");
+    FeishuJson.BitableField numberField = new FeishuJson.BitableField("金额", 2, null, null);
+    FeishuJson.BitableField flagField = new FeishuJson.BitableField("是否优先", 7, null, null);
+    assertEquals(FeishuJson.HOP_TYPE_DATE, FeishuJson.hopType(dateField));
+    assertEquals(FeishuJson.HOP_TYPE_NUMBER, FeishuJson.hopType(numberField));
+    assertEquals(FeishuJson.HOP_TYPE_BOOLEAN, FeishuJson.hopType(flagField));
+
+    long millis = 1796184000000L;
+    Date date = (Date) FeishuJson.toHopValue(FeishuJson.MAPPER.valueToTree(millis), FeishuJson.HOP_TYPE_DATE);
+    assertEquals(millis, date.getTime());
+    assertEquals(12.5, FeishuJson.toHopValue(FeishuJson.MAPPER.valueToTree(12.5), FeishuJson.HOP_TYPE_NUMBER));
+    assertEquals(Boolean.TRUE, FeishuJson.toHopValue(FeishuJson.MAPPER.valueToTree(true), FeishuJson.HOP_TYPE_BOOLEAN));
+    assertEquals("进行中", FeishuJson.toHopValue(single, FeishuJson.HOP_TYPE_STRING));
   }
 
   @Test

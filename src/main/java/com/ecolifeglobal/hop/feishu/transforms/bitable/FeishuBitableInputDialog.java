@@ -52,6 +52,8 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
   private TextVar wPageSize;
   private Button wAutomaticFields;
   private Button wConvertDates;
+  private Button wOutputTableFields;
+  private Button wOutputFieldsJson;
   private TextVar wSortJson;
   private TextVar wFilterJson;
 
@@ -184,6 +186,24 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
             BaseMessages.getString(PKG, "FeishuBitableInput.ConvertDates.Label"),
             lsMod);
     last = wConvertDates;
+    wOutputTableFields =
+        TransformDialogSupport.checkbox(
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.OutputTableFields.Label"),
+            lsMod);
+    last = wOutputTableFields;
+    wOutputFieldsJson =
+        TransformDialogSupport.checkbox(
+            shell,
+            last,
+            middle,
+            margin,
+            BaseMessages.getString(PKG, "FeishuBitableInput.OutputFieldsJson.Label"),
+            lsMod);
+    last = wOutputFieldsJson;
     wSortJson =
         TransformDialogSupport.labeledMulti(
             variables,
@@ -211,7 +231,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     wCancel = new Button(shell, SWT.PUSH);
     wCancel.setText(BaseMessages.getString(PKG, "System.Button.Cancel"));
     setButtonPositions(new Button[] {wOk, wCancel}, margin, wFilterJson);
-    shell.setMinimumSize(640, 700);
+    shell.setMinimumSize(640, 760);
     wOk.addListener(SWT.Selection, e -> ok());
     wCancel.addListener(SWT.Selection, e -> cancel());
 
@@ -233,6 +253,8 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     wPageSize.setText(Const.NVL(input.getPageSize(), "100"));
     wAutomaticFields.setSelection(input.isAutomaticFields());
     wConvertDates.setSelection(input.isConvertDates());
+    wOutputTableFields.setSelection(input.isOutputTableFields());
+    wOutputFieldsJson.setSelection(input.isOutputFieldsJson());
     wSortJson.setText(Const.NVL(input.getSortJson(), ""));
     wFilterJson.setText(Const.NVL(input.getFilterJson(), ""));
     wTransformName.selectAll();
@@ -252,6 +274,8 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     input.setPageSize(wPageSize.getText());
     input.setAutomaticFields(wAutomaticFields.getSelection());
     input.setConvertDates(wConvertDates.getSelection());
+    input.setOutputTableFields(wOutputTableFields.getSelection());
+    input.setOutputFieldsJson(wOutputFieldsJson.getSelection());
     input.setSortJson(wSortJson.getText());
     input.setFilterJson(wFilterJson.getText());
     transformName = wTransformName.getText();

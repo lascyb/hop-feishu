@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.time.ZoneId;
 import java.util.List;
 import org.apache.hop.core.exception.HopException;
+import org.apache.hop.core.row.IValueMeta;
 import org.apache.hop.core.row.RowDataUtil;
 import org.apache.hop.core.util.Utils;
 import org.apache.hop.pipeline.Pipeline;
@@ -61,9 +62,6 @@ public class FeishuBitableInput
   public boolean processRow() throws HopException {
     if (first) {
       first = false;
-      data.outputRowMeta = new org.apache.hop.core.row.RowMeta();
-      meta.getFields(
-          data.outputRowMeta, getTransformName(), null, null, this, getMetadataProvider());
       int pageSize = 100;
       if (!Utils.isEmpty(meta.getPageSize())) {
         try {
@@ -89,9 +87,9 @@ public class FeishuBitableInput
         throw new HopException(e.getMessage(), e);
       }
       data.convertDates = meta.isConvertDates();
-      if (data.convertDates) {
-        data.fieldMetas = data.client.listBitableFields(appToken, tableId);
-      }
+      data.fieldMetas = data.client.listBitableFields(appToken, tableId);
+      data.outputRowMeta = new org.apache.hop.core.row.RowMeta();
+      meta.addOutputFields(data.outputRowMeta, getTransformName(), this, data.fieldMetas);
       data.records =
           data.client
               .searchBitableRecords(
@@ -114,14 +112,30 @@ public class FeishuBitableInput
 
     JsonNode record = data.records.next();
     Object[] row = RowDataUtil.allocateRowData(data.outputRowMeta.size());
-    row[0] = record.path("record_id").asText(null);
-    JsonNode fields =
+    JsonNode convertedFields =
         FeishuJson.mergeAndConvertDates(
             record,
             data.fieldMetas,
             ZoneId.of("Asia/Shanghai"),
             data.convertDates);
-    row[1] = fields.isMissingNode() || fields.isNull() ? "{}" : fields.toString();
+    for (int i = 0; i < data.outputRowMeta.size(); i++) {
+      IValueMeta valueMeta = data.outputRowMeta.getValueMeta(i);
+      String name = valueMeta.getName();
+      if (FeishuBitableInputMeta.FIELD_RECORD_ID.equals(name)) {
+        row[i] = record.path("record_id").asText(null);
+      } else if (FeishuBitableInputMeta.FIELD_FIELDS_JSON.equals(name)) {
+        row[i] =
+            convertedFields.isMissingNode() || convertedFields.isNull()
+                ? "{}"
+                : convertedFields.toString();
+      } else {
+        JsonNode raw = record.path("fields").path(name);
+        if (raw.isMissingNode() || raw.isNull()) {
+          raw = record.path(name);
+        }
+        row[i] = FeishuJson.toHopValue(raw, valueMeta.getType());
+      }
+    }
     putRow(data.outputRowMeta, row);
     incrementLinesInput();
     return true;
