@@ -1,7 +1,7 @@
 {
   "groupId": "com.ecolifeglobal",
   "artifactId": "hop-feishu",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "hopVersionMin": "2.20.0",
   "hopVersionMax": "2.20.999",
   "requiresPlugins": []

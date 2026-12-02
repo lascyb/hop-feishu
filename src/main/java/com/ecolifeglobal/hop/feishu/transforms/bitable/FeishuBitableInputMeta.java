@@ -78,7 +78,7 @@ public class FeishuBitableInputMeta
   @HopMetadataProperty private Boolean convertDates;
   /** Null or true: expand Bitable fields into typed output columns. */
   @HopMetadataProperty private Boolean outputTableFields;
-  /** Null or true for older pipelines: also output the raw fields_json column. New transforms default to false. */
+  /** When true, also output the raw fields_json column. Default is false. */
   @HopMetadataProperty private Boolean outputFieldsJson;
 
   public FeishuBitableInputMeta() {
@@ -86,7 +86,7 @@ public class FeishuBitableInputMeta
     this.userIdType = "open_id";
     this.convertDates = Boolean.TRUE;
     this.outputTableFields = Boolean.TRUE;
-    // Leave outputFieldsJson null so older pipelines keep the fields_json column.
+    this.outputFieldsJson = Boolean.FALSE;
   }
 
   @Override
@@ -116,8 +116,7 @@ public class FeishuBitableInputMeta
   }
 
   public boolean isOutputFieldsJson() {
-    // Older 0.1.0 / 0.2.0 pipelines only had fields_json; keep it when the flag is absent.
-    return outputFieldsJson == null || outputFieldsJson;
+    return Boolean.TRUE.equals(outputFieldsJson);
   }
 
   public void setOutputFieldsJson(boolean outputFieldsJson) {
