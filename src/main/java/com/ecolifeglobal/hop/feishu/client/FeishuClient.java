@@ -171,9 +171,11 @@ public class FeishuClient {
           JsonNode property = item.path("property");
           String formatter = textOrNull(property, "date_formatter");
           String timeZone = textOrNull(property, "display_time_zone");
+          String uiType = textOrNull(item, "ui_type");
           fields.put(
               name,
-              new FeishuJson.BitableField(name, item.path("type").asInt(0), formatter, timeZone));
+              new FeishuJson.BitableField(
+                  name, item.path("type").asInt(0), uiType, formatter, timeZone));
         }
       }
       if (data.path("has_more").asBoolean(false)) {

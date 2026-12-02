@@ -117,6 +117,67 @@ class FeishuJsonTest {
   }
 
   @Test
+  void flattensOfficialBitableRecordStructures() throws Exception {
+    // type 1 text segments
+    assertEquals(
+        "Update the company website",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree("[{\"text\":\"Update the company website\",\"type\":\"text\"}]")));
+    // type 3 / 4 choice
+    assertEquals("In Progress", FeishuJson.flattenToString(FeishuJson.readTree("\"In Progress\"")));
+    assertEquals(
+        "Approval Integration, Office Management",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree("[\"Approval Integration\",\"Office Management\"]")));
+    // type 11 person list
+    assertEquals(
+        "Huang Paopao",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree(
+                "[{\"id\":\"ou_1\",\"name\":\"Huang Paopao\",\"en_name\":\"Amanda Huang\"}]")));
+    // type 15 hyperlink
+    assertEquals(
+        "Feishu Open Platform (https://open.feishu.cn/document/home/index)",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree(
+                "{\"link\":\"https://open.feishu.cn/document/home/index\",\"text\":\"Feishu Open Platform\"}")));
+    // type 17 attachment
+    assertEquals(
+        "58cc930b89.png",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree("[{\"file_token\":\"J7GdbgNWWoD1fwx7oWccxdgknIe\",\"name\":\"58cc930b89.png\",\"type\":\"image/png\"}]")));
+    // type 18 / 21 association
+    assertEquals(
+        "reclzUoBLn, rec7bYQoX1",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree("{\"link_record_ids\":[\"reclzUoBLn\",\"rec7bYQoX1\"]}")));
+    // type 19 / 20 formula or lookup
+    assertEquals(
+        "✅ Normal",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree("{\"type\":1,\"value\":[{\"text\":\"✅ Normal\",\"type\":\"text\"}]}")));
+    Date formulaDate =
+        (Date)
+            FeishuJson.toHopValue(
+                FeishuJson.readTree("{\"type\":5,\"value\":[1675526400000]}"),
+                FeishuJson.HOP_TYPE_DATE);
+    assertEquals(1675526400000L, formulaDate.getTime());
+    // type 22 location
+    assertEquals(
+        "ByteDance, Beijing, Haidian District, 10 Xueqing Road, Xueqing Jiachang Building",
+        FeishuJson.flattenToString(
+            FeishuJson.readTree(
+                "{\"name\":\"ByteDance\",\"full_address\":\"ByteDance, Beijing, Haidian District, 10 Xueqing Road, Xueqing Jiachang Building\"}")));
+    // type 23 group is text, not a date
+    assertEquals(
+        FeishuJson.HOP_TYPE_STRING,
+        FeishuJson.hopType(new FeishuJson.BitableField("群组", 23, "GroupChat", null, null)));
+    assertEquals(
+        FeishuJson.HOP_TYPE_DATE,
+        FeishuJson.hopType(new FeishuJson.BitableField("创建时间", 1001, "CreatedTime", null, null)));
+  }
+
+  @Test
   void splitsFieldNamesAndParsesOptionalJson() {
     assertEquals(List.of("备注", "文本", "日期"), FeishuJson.splitFieldNames("备注, 文本，日期"));
     assertTrue(FeishuJson.splitFieldNames("").isEmpty());

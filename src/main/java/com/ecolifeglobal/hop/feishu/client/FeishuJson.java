@@ -104,22 +104,34 @@ public final class FeishuJson {
   }
 
   /** Feishu date / created-time / modified-time field types. */
-  private static final Set<Integer> DATE_TYPES = Set.of(5, 23, 24, 1001, 1002);
+  /** Official record types whose value is a millisecond timestamp: date, created time, modified time. */
+  private static final Set<Integer> DATE_TYPES = Set.of(5, 1001, 1002);
 
   public static final class BitableField {
     public final String name;
     public final int type;
+    public final String uiType;
     public final String dateFormatter;
     public final String timeZone;
 
     public BitableField(String name, int type, String dateFormatter, String timeZone) {
+      this(name, type, null, dateFormatter, timeZone);
+    }
+
+    public BitableField(String name, int type, String uiType, String dateFormatter, String timeZone) {
       this.name = name;
       this.type = type;
+      this.uiType = uiType;
       this.dateFormatter = dateFormatter;
       this.timeZone = timeZone;
     }
 
     public boolean isDateType() {
+      if (uiType != null) {
+        if ("DateTime".equals(uiType) || "CreatedTime".equals(uiType) || "ModifiedTime".equals(uiType)) {
+          return true;
+        }
+      }
       return DATE_TYPES.contains(type);
     }
 
@@ -210,23 +222,35 @@ public final class FeishuJson {
     names.forEachRemaining(keys::add);
     for (String name : keys) {
       JsonNode value = fields.get(name);
-      if (value == null || !value.isNumber()) {
+      if (value == null || value.isNull() || value.isMissingNode()) {
         continue;
       }
       BitableField meta = fieldsByName.get(name);
       boolean automaticTime = "created_time".equals(name) || "last_modified_time".equals(name);
-      if (meta == null && !automaticTime) {
+      int formulaType = peekFormulaType(value);
+      boolean isDate =
+          automaticTime
+              || (meta != null && meta.isDateType())
+              || isDateType(formulaType);
+      if (!isDate) {
         continue;
       }
-      if (meta != null && !meta.isDateType() && !automaticTime) {
+      JsonNode unwrapped = unwrapFormula(value);
+      if (unwrapped != null && unwrapped.isArray() && unwrapped.size() == 1) {
+        unwrapped = unwrapped.get(0);
+      }
+      if (unwrapped == null || !unwrapped.isNumber()) {
         continue;
       }
       ZoneId zone =
           meta != null && meta.timeZone != null && !meta.timeZone.isBlank()
               ? ZoneId.of(meta.timeZone)
               : defaultZone;
-      boolean withTime = automaticTime || meta == null || meta.hasTime();
-      fields.put(name, formatBitableDate(value.asLong(), zone, withTime, meta == null ? null : meta.dateFormatter));
+      boolean withTime = automaticTime || meta == null || meta.hasTime() || formulaType != 5;
+      fields.put(
+          name,
+          formatBitableDate(
+              unwrapped.asLong(), zone, withTime, meta == null ? null : meta.dateFormatter));
     }
   }
 
@@ -268,11 +292,63 @@ public final class FeishuJson {
     if (field == null) {
       return HOP_TYPE_STRING;
     }
+    if (field.uiType != null) {
+      int fromUi =
+          switch (field.uiType) {
+            case "Number", "Progress", "Currency", "Rating" -> HOP_TYPE_NUMBER;
+            case "DateTime", "CreatedTime", "ModifiedTime" -> HOP_TYPE_DATE;
+            case "Checkbox" -> HOP_TYPE_BOOLEAN;
+            default -> -1;
+          };
+      if (fromUi != -1) {
+        return fromUi;
+      }
+    }
     return switch (field.type) {
       case 2 -> HOP_TYPE_NUMBER;
-      case 5, 23, 24, 1001, 1002 -> HOP_TYPE_DATE;
+      case 5, 1001, 1002 -> HOP_TYPE_DATE;
       case 7 -> HOP_TYPE_BOOLEAN;
       default -> HOP_TYPE_STRING;
+    };
+  }
+
+  public static boolean isDateType(int fieldType) {
+    return DATE_TYPES.contains(fieldType);
+  }
+
+  public static boolean isFormulaWrapper(JsonNode value) {
+    return value != null
+        && value.isObject()
+        && value.path("type").isNumber()
+        && value.has("value")
+        && value.get("value").isArray();
+  }
+
+  public static int peekFormulaType(JsonNode value) {
+    return isFormulaWrapper(value) ? value.get("type").asInt() : -1;
+  }
+
+  /**
+   * Unwraps formula / lookup values ({@code type} + {@code value}) as described in the official
+   * Bitable record data structure. Scalar result types are stored as a one-element list.
+   */
+  public static JsonNode unwrapFormula(JsonNode value) {
+    if (!isFormulaWrapper(value)) {
+      return value;
+    }
+    int type = value.get("type").asInt();
+    JsonNode inner = value.get("value");
+    if (isScalarRecordType(type) && inner != null && inner.isArray() && inner.size() == 1) {
+      return inner.get(0);
+    }
+    return inner;
+  }
+
+  /** Official value types that are not themselves a list (formula wraps them in a one-element list). */
+  private static boolean isScalarRecordType(int type) {
+    return switch (type) {
+      case 2, 3, 5, 7, 13, 15, 18, 21, 22, 1001, 1002, 1005 -> true;
+      default -> false;
     };
   }
 
@@ -287,20 +363,43 @@ public final class FeishuJson {
     if (value == null || value.isNull() || value.isMissingNode()) {
       return null;
     }
+    int formulaType = peekFormulaType(value);
+    JsonNode unwrapped = unwrapFormula(value);
+    if (unwrapped != null
+        && unwrapped.isArray()
+        && unwrapped.size() == 1
+        && (hopType == HOP_TYPE_BOOLEAN
+            || hopType == HOP_TYPE_INTEGER
+            || hopType == HOP_TYPE_NUMBER
+            || hopType == HOP_TYPE_DATE
+            || isDateType(formulaType))) {
+      unwrapped = unwrapped.get(0);
+    }
     try {
+      if (hopType == HOP_TYPE_STRING && isDateType(formulaType)) {
+        Date date = toDate(unwrapped);
+        return date == null
+            ? null
+            : formatBitableDate(date.getTime(), ZoneId.of("Asia/Shanghai"), formulaType != 5, null);
+      }
       return switch (hopType) {
-        case HOP_TYPE_BOOLEAN -> toBoolean(value);
-        case HOP_TYPE_INTEGER -> toLong(value);
-        case HOP_TYPE_NUMBER -> toDouble(value);
-        case HOP_TYPE_DATE -> toDate(value);
-        default -> flattenToString(value);
+        case HOP_TYPE_BOOLEAN -> toBoolean(unwrapped);
+        case HOP_TYPE_INTEGER -> toLong(unwrapped);
+        case HOP_TYPE_NUMBER -> toDouble(unwrapped);
+        case HOP_TYPE_DATE -> toDate(unwrapped);
+        default -> flattenToString(unwrapped);
       };
     } catch (RuntimeException e) {
-      return flattenToString(value);
+      return flattenToString(unwrapped);
     }
   }
 
+  /**
+   * Flatten a field value to display text, following the official record data structure:
+   * https://open.feishu.cn/document/docs/bitable-v1/app-table-record/bitable-record-data-structure-overview
+   */
   public static String flattenToString(JsonNode value) {
+    value = unwrapFormula(value);
     if (value == null || value.isNull() || value.isMissingNode()) {
       return null;
     }
@@ -318,8 +417,24 @@ public final class FeishuJson {
       return parts.isEmpty() ? null : String.join(", ", parts);
     }
     if (value.isObject()) {
+      if (value.has("link_record_ids")) {
+        return flattenToString(value.get("link_record_ids"));
+      }
+      if (value.hasNonNull("full_address")) {
+        return flattenToString(value.get("full_address"));
+      }
       if (value.hasNonNull("text")) {
-        return flattenToString(value.get("text"));
+        String text = flattenToString(value.get("text"));
+        if (value.hasNonNull("link")) {
+          String link = flattenToString(value.get("link"));
+          if (link != null
+              && !link.isBlank()
+              && !link.equals(text)
+              && !link.regionMatches(true, 0, "mailto:", 0, 7)) {
+            return text == null || text.isBlank() ? link : text + " (" + link + ")";
+          }
+        }
+        return text;
       }
       if (value.hasNonNull("name")) {
         return flattenToString(value.get("name"));
@@ -375,6 +490,12 @@ public final class FeishuJson {
   }
 
   private static Date toDate(JsonNode value) {
+    if (value == null || value.isNull() || value.isMissingNode()) {
+      return null;
+    }
+    if (value.isArray() && value.size() == 1) {
+      return toDate(value.get(0));
+    }
     if (value.isNumber()) {
       return new Date(value.asLong());
     }

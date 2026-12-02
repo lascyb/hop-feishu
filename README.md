@@ -2,7 +2,7 @@
 
 为 [Apache Hop](https://hop.apache.org/) 提供飞书 / Lark 连接，以及多维表、电子表格、云文档的输入输出组件。
 
-- 插件版本：`0.3.0`
+- 插件版本：`0.3.1`
 - 编译并验证的 Hop 版本：`2.20.0`（需要 JDK 21）
 - 源码：https://github.com/lascyb/hop-feishu
 
@@ -27,11 +27,11 @@
 mvn -DskipTests package
 ```
 
-产物是可安装的 Marketplace zip：`target/hop-feishu-0.3.0.zip`。解压后的布局：
+产物是可安装的 Marketplace zip：`target/hop-feishu-0.3.1.zip`。解压后的布局：
 
 ```
 plugins/tech/feishu/
-  hop-feishu-0.3.0.jar
+  hop-feishu-0.3.1.jar
   version.xml
   lib/
 ```
@@ -42,15 +42,15 @@ zip 里不会包含 `hop-core` / `hop-engine` / `hop-ui`。
 
 ### 方式一：解压到 Hop 安装目录
 
-把 `hop-feishu-0.3.0.zip` 解压到 Hop 根目录（使文件落到 `plugins/tech/feishu/`），然后重启 Hop GUI 或 Hop Web。
+把 `hop-feishu-0.3.1.zip` 解压到 Hop 根目录（使文件落到 `plugins/tech/feishu/`），然后重启 Hop GUI 或 Hop Web。
 
 ### 方式二：Hop Marketplace + Maven 仓库
 
 仓库按 Maven 布局放置文件：
 
 ```
-com/ecolifeglobal/hop-feishu/0.3.0/hop-feishu-0.3.0.zip
-com/ecolifeglobal/hop-feishu/0.3.0/hop-feishu-0.3.0.pom
+com/ecolifeglobal/hop-feishu/0.3.1/hop-feishu-0.3.1.zip
+com/ecolifeglobal/hop-feishu/0.3.1/hop-feishu-0.3.1.pom
 com/ecolifeglobal/hop-feishu/maven-metadata.xml
 ```
 
@@ -60,9 +60,9 @@ com/ecolifeglobal/hop-feishu/maven-metadata.xml
 mvn deploy:deploy-file \
   -DgroupId=com.ecolifeglobal \
   -DartifactId=hop-feishu \
-  -Dversion=0.3.0 \
+  -Dversion=0.3.1 \
   -Dpackaging=zip \
-  -Dfile=target/hop-feishu-0.3.0.zip \
+  -Dfile=target/hop-feishu-0.3.1.zip \
   -DpomFile=pom.xml \
   -Durl=file:///path/to/repo \
   -DrepositoryId=hop-feishu
@@ -70,7 +70,7 @@ mvn deploy:deploy-file \
 
 内部 Marketplace 仓库的导入地址是 https://hop-plugins.ecolifeglobal.cn/hop-marketplace-repo.yaml 。该域名目前没有公网 DNS，开发机需要在 hosts 里把 `hop-plugins.ecolifeglobal.cn` 指向 `10.11.0.211`。发布到镜像服务器可用 `/usr/local/hop-plugins/publish-plugin.sh`。
 
-在 Hop 中添加该仓库后，安装 `com.ecolifeglobal:hop-feishu:0.3.0`。
+在 Hop 中添加该仓库后，安装 `com.ecolifeglobal:hop-feishu:0.3.1`。
 
 ## 使用前准备
 
@@ -95,7 +95,7 @@ mvn deploy:deploy-file \
 [{"field_name": "日期", "desc": true}]
 ```
 
-默认会按多维表字段输出表格列：文本、数字、复选框、日期使用对应 Hop 类型；单选、多选、人员等复杂值会展成文本。新建组件默认不再输出 `fields_json`，如需保留可勾选「同时输出 fields_json」。已有 0.1.0 / 0.2.0 管道会继续带上 `fields_json`，以免下游 JSON 输入立刻失效。
+默认会按多维表字段输出表格列，取值按[多维表格记录数据结构](https://open.feishu.cn/document/docs/bitable-v1/app-table-record/bitable-record-data-structure-overview)处理：文本、数字、复选框、日期使用对应 Hop 类型；单选 / 多选、人员、附件、关联、地理位置、公式 / 查找引用等按官方结构展成文本。新建组件默认不再输出 `fields_json`，如需保留可勾选「同时输出 fields_json」。已有 0.1.0 / 0.2.0 管道会继续带上 `fields_json`，以免下游 JSON 输入立刻失效。
 
 表格中的日期列是日期类型。若仍输出 `fields_json`，其中的日期、创建时间、修改时间默认会按字段时区格式化成可读字符串（如 `yyyy-MM-dd` 或 `yyyy-MM-dd HH:mm:ss`）。勾选「返回系统字段」时，创建/修改时间与人员会作为表格列（并在启用时写入 `fields_json`）。
 
