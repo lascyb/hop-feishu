@@ -197,6 +197,22 @@ public final class TransformDialogSupport {
     return button;
   }
 
+  public static Button radio(
+      Composite parent, Control above, int middle, int margin, String label, Runnable modify) {
+    Button button = new Button(parent, SWT.RADIO);
+    PropsUi.setLook(button);
+    button.setText(label);
+    FormData fd = new FormData();
+    fd.left = new FormAttachment(middle, 0);
+    fd.top = top(above, margin);
+    fd.right = new FormAttachment(100, 0);
+    button.setLayoutData(fd);
+    if (modify != null) {
+      button.addListener(SWT.Selection, e -> modify.run());
+    }
+    return button;
+  }
+
 
   public static final class ScrolledBody {
     public final ScrolledComposite scrolled;

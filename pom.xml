@@ -6,7 +6,7 @@
 
   <groupId>com.ecolifeglobal</groupId>
   <artifactId>hop-feishu</artifactId>
-  <version>0.3.4</version>
+  <version>0.3.5</version>
   <packaging>jar</packaging>
 
   <name>Hop Feishu Plugin</name>

@@ -204,7 +204,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
             lsMod);
     last = wConvertDates;
     wOutputTableFields =
-        TransformDialogSupport.checkbox(
+        TransformDialogSupport.radio(
             content,
             last,
             middle,
@@ -213,7 +213,7 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
             lsMod);
     last = wOutputTableFields;
     wOutputFieldsJson =
-        TransformDialogSupport.checkbox(
+        TransformDialogSupport.radio(
             content,
             last,
             middle,
@@ -287,7 +287,6 @@ public class FeishuBitableInputDialog extends BaseTransformDialog {
     input.setAutomaticFields(wAutomaticFields.getSelection());
     input.setConvertDates(wConvertDates.getSelection());
     input.setOutputTableFields(wOutputTableFields.getSelection());
-    input.setOutputFieldsJson(wOutputFieldsJson.getSelection());
     input.setSortJson(wSortJson.getText());
     input.setFilterJson(wFilterJson.getText());
     transformName = wTransformName.getText();

@@ -75,18 +75,20 @@ public class FeishuBitableInputMeta
   @HopMetadataProperty private String filterJson;
   @HopMetadataProperty private boolean automaticFields;
   /** Null or true: convert date / time fields from millisecond timestamps to readable strings. */
-  @HopMetadataProperty private Boolean convertDates;
-  /** Null or true: expand Bitable fields into typed output columns. */
-  @HopMetadataProperty private Boolean outputTableFields;
-  /** When true, also output the raw fields_json column. Default is false. */
-  @HopMetadataProperty private Boolean outputFieldsJson;
+  @HopMetadataProperty(defaultBoolean = true)
+  private Boolean convertDates;
+  /**
+   * Null or true: expand Bitable fields into typed table columns. When false, output fields_json
+   * instead. These two modes are mutually exclusive.
+   */
+  @HopMetadataProperty(defaultBoolean = true)
+  private Boolean outputTableFields;
 
   public FeishuBitableInputMeta() {
     this.pageSize = "100";
     this.userIdType = "open_id";
     this.convertDates = Boolean.TRUE;
     this.outputTableFields = Boolean.TRUE;
-    this.outputFieldsJson = Boolean.FALSE;
   }
 
   @Override
@@ -96,7 +98,6 @@ public class FeishuBitableInputMeta
     automaticFields = false;
     convertDates = Boolean.TRUE;
     outputTableFields = Boolean.TRUE;
-    outputFieldsJson = Boolean.FALSE;
   }
 
   public boolean isConvertDates() {
@@ -116,11 +117,7 @@ public class FeishuBitableInputMeta
   }
 
   public boolean isOutputFieldsJson() {
-    return Boolean.TRUE.equals(outputFieldsJson);
-  }
-
-  public void setOutputFieldsJson(Boolean outputFieldsJson) {
-    this.outputFieldsJson = outputFieldsJson;
+    return !isOutputTableFields();
   }
 
   @Override
@@ -143,8 +140,6 @@ public class FeishuBitableInputMeta
     inputRowMeta.addValueMeta(value(FIELD_RECORD_ID, origin, IValueMeta.TYPE_STRING));
     if (isOutputFieldsJson()) {
       inputRowMeta.addValueMeta(value(FIELD_FIELDS_JSON, origin, IValueMeta.TYPE_STRING));
-    }
-    if (!isOutputTableFields()) {
       return;
     }
     List<String> requested = FeishuJson.splitFieldNames(resolve(variables, fieldNames));
